@@ -1,0 +1,38 @@
+{% load shopping_format %}
+<div class="dialog-backdrop {% if item_dialog_open %}is-open{% endif %}" id="item-dialog" data-item-dialog>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="item-dialog-title">
+    <div class="dialog-heading">
+      <div><span class="eyebrow">{% if active_item %}UPDATE YOUR LIST{% else %}MAKE A SMARTER LIST{% endif %}</span><h2 id="item-dialog-title">{% if active_item %}Edit item{% else %}Add an item{% endif %}</h2></div>
+      <button class="icon-button" type="button" data-dialog-close aria-label="Close dialog"><svg class="icon"><use href="#icon-close"></use></svg></button>
+    </div>
+    <form method="post" action="{% if active_item %}{% url 'shopping:item_update' active_item.pk %}{% else %}{% url 'shopping:item_create' %}{% endif %}" id="item-form" data-create-action="{% url 'shopping:item_create' %}">
+      {% csrf_token %}
+      <label class="field-label" for="{{ item_form.name.id_for_label }}">Product name</label>
+      {{ item_form.name }}
+      {% for error in item_form.name.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      <div class="form-grid">
+        <div><label class="field-label" for="{{ item_form.quantity.id_for_label }}">Quantity</label>{{ item_form.quantity }}{% for error in item_form.quantity.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>
+        <div><label class="field-label" for="{{ item_form.price.id_for_label }}">Price per item</label><div class="input-prefix"><span>₹</span>{{ item_form.price }}</div>{% for error in item_form.price.errors %}<span class="form-error">{{ error }}</span>{% endfor %}</div>
+      </div>
+      <label class="field-label" for="{{ item_form.category.id_for_label }}">Category</label>
+      {{ item_form.category }}
+      {% for error in item_form.category.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      <div class="dialog-actions"><button type="button" class="button button-quiet" data-dialog-close>Cancel</button><button type="submit" class="button button-primary">{% if active_item %}Save changes{% else %}Add to list{% endif %}</button></div>
+    </form>
+  </section>
+</div>
+
+<div class="dialog-backdrop" id="budget-dialog" data-budget-dialog>
+  <section class="dialog budget-dialog" role="dialog" aria-modal="true" aria-labelledby="budget-dialog-title">
+    <div class="dialog-heading"><div><span class="eyebrow">KEEP YOUR SPENDING ON TRACK</span><h2 id="budget-dialog-title">Set your budget</h2></div><button class="icon-button" type="button" data-budget-close aria-label="Close dialog"><svg class="icon"><use href="#icon-close"></use></svg></button></div>
+    <p class="dialog-description">Choose a total budget for this shopping plan. You can update it whenever you need.</p>
+    <form method="post" action="{% url 'shopping:budget_update' %}">
+      {% csrf_token %}
+      <input type="hidden" name="return_to" value="{{ active_page }}">
+      <label class="field-label" for="{{ budget_form.amount.id_for_label }}">Shopping budget</label>
+      <div class="input-prefix budget-input"><span>₹</span>{{ budget_form.amount }}</div>
+      {% for error in budget_form.amount.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      <div class="dialog-actions"><button type="button" class="button button-quiet" data-budget-close>Cancel</button><button type="submit" class="button button-primary">Save budget</button></div>
+    </form>
+  </section>
+</div>

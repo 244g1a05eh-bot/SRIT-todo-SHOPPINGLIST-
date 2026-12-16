@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load shopping_format %}
+{% block title %}Shopping list — SmartCart AI{% endblock %}
+{% block content %}
+<div class="page-heading list-heading"><div><div class="eyebrow-with-dot"><span></span> YOUR SHOPPING, AT A GLANCE</div><h1>Shopping list</h1><p>Keep everything you need in one thoughtful list.</p></div><button class="button button-primary" type="button" data-open-item><svg class="icon"><use href="#icon-plus"></use></svg> Add an item</button></div>
+<div class="list-summary-strip"><div><span class="strip-icon strip-green"><svg class="icon"><use href="#icon-basket"></use></svg></span><div><strong>{{ item_count }} items</strong><small>on your shopping list</small></div></div><div class="strip-divider"></div><div><span class="strip-icon strip-blue"><svg class="icon"><use href="#icon-check"></use></svg></span><div><strong>{{ purchased_count }} purchased</strong><small>making progress</small></div></div><div class="strip-divider"></div><div><span class="strip-icon strip-orange"><svg class="icon"><use href="#icon-tag"></use></svg></span><div><strong>{{ used_category_count }} categories</strong><small>nicely organized</small></div></div></div>
+<section class="card full-list-card">
+  <form method="get" class="list-toolbar" id="filter-form">
+    <div class="filter-tabs">
+      <a class="{% if status_filter == 'all' %}selected{% endif %}" href="?status=all&amp;category={{ category_filter|urlencode }}&amp;q={{ search_query|urlencode }}">All items <span>{{ item_count }}</span></a>
+      <a class="{% if status_filter == 'pending' %}selected{% endif %}" href="?status=pending&amp;category={{ category_filter|urlencode }}&amp;q={{ search_query|urlencode }}">To buy</a>
+      <a class="{% if status_filter == 'purchased' %}selected{% endif %}" href="?status=purchased&amp;category={{ category_filter|urlencode }}&amp;q={{ search_query|urlencode }}">Purchased</a>
+    </div>
+    <div class="list-controls">
+      <label class="search-field"><svg class="icon"><use href="#icon-search"></use></svg><input name="q" placeholder="Search items..." aria-label="Search items" value="{{ search_query }}"><input type="hidden" name="status" value="{{ status_filter }}"><button class="search-submit" type="submit" aria-label="Search"><svg class="icon"><use href="#icon-arrow"></use></svg></button></label>
+      <select class="category-select" name="category" aria-label="Filter by category" data-auto-submit><option value="">All categories</option>{% for category in categories %}<option value="{{ category.slug }}" {% if category_filter == category.slug %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+    </div>
+  </form>
+  <div class="items-table"><div class="table-header"><span></span><span>PRODUCT</span><span>CATEGORY</span><span>QUANTITY</span><span>PRICE</span><span>STATUS</span><span></span></div>
+    {% for item in items %}
+    <div class="table-row {% if item.purchased %}row-purchased{% endif %}">
+      <form method="post" action="{% url 'shopping:item_toggle' item.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="shopping_list"><button class="item-check {% if item.purchased %}checked{% endif %}" type="submit" aria-label="{% if item.purchased %}Mark {{ item.name }} as to buy{% else %}Mark {{ item.name }} as purchased{% endif %}">{% if item.purchased %}<svg class="icon"><use href="#icon-check"></use></svg>{% endif %}</button></form>
+      <div class="item-product"><span class="product-emoji">{{ item.category.icon }}</span><div><strong>{{ item.name }}</strong><small>{{ item.price|money }} per item</small></div></div>
+      <span class="category-pill"><i style="background:{{ item.category.color }}"></i>{{ item.category.name }}</span>
+      <span class="quantity-cell">{{ item.quantity }}</span><strong class="price-cell">{{ item.total_price|money }}</strong>
+      <span class="status-pill {% if item.purchased %}status-purchased{% endif %}"><i></i>{% if item.purchased %}Purchased{% else %}To buy{% endif %}</span>
+      <div class="row-actions">
+        <button class="icon-button" type="button" data-open-item data-item-action="{% url 'shopping:item_update' item.pk %}" data-item-name="{{ item.name }}" data-item-quantity="{{ item.quantity }}" data-item-price="{{ item.price }}" data-item-category="{{ item.category_id }}" aria-label="Edit {{ item.name }}"><svg class="icon"><use href="#icon-settings"></use></svg></button>
+        <form method="post" action="{% url 'shopping:item_delete' item.pk %}" data-confirm="Remove &quot;{{ item.name }}&quot; from your shopping list?">{% csrf_token %}<input type="hidden" name="return_to" value="shopping_list"><button class="icon-button delete-action" type="submit" aria-label="Remove {{ item.name }}"><svg class="icon"><use href="#icon-close"></use></svg></button></form>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state"><div class="empty-icon"><svg class="icon"><use href="#icon-basket"></use></svg></div><strong>{% if item_count %}No matching items{% else %}Your list is looking a little empty{% endif %}</strong><p>{% if item_count %}Try adjusting your search or filters.{% else %}Add your first item and we’ll help keep your shop organized.{% endif %}</p>{% if not item_count %}<button class="button button-primary" type="button" data-open-item><svg class="icon"><use href="#icon-plus"></use></svg> Add your first item</button>{% endif %}</div>
+    {% endfor %}
+    <div class="list-footer"><span>Showing {{ visible_count }} of {{ item_count }} items</span><span>Totals update automatically <svg class="icon"><use href="#icon-sparkles"></use></svg></span></div>
+  </div>
+</section>
+{% endblock %}

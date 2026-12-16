@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static shopping_format %}
+{% block title %}Shop products — SmartCart AI{% endblock %}
+{% block content %}
+<section class="store-hero">
+  <div class="store-hero-copy">
+    <span class="store-kicker"><span></span> FRESH PICKS, EVERYDAY VALUE</span>
+    <h1>Your neighbourhood market,<br><em>made smarter.</em></h1>
+    <p>Fresh produce, pantry staples and everyday essentials, all in one thoughtful shop.</p>
+    <form method="get" action="{% url 'shopping:store' %}" class="store-search">
+      <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+      <label class="sr-only" for="store-search-input">Search products</label>
+      <input id="store-search-input" type="search" name="q" value="{{ search_query }}" placeholder="Search fruits, pantry staples, and more">
+      {% if category_filter %}<input type="hidden" name="category" value="{{ category_filter }}">{% endif %}
+      <button class="button button-primary" type="submit">Search</button>
+    </form>
+    <div class="store-trust"><span>✓ Quality picks</span><span>✓ Clear everyday prices</span><a href="{% url 'shopping:cart' %}">View your cart <svg class="icon"><use href="#icon-arrow"></use></svg></a></div>
+  </div>
+  <div class="store-hero-art" aria-hidden="true">
+    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" data-fallback="{% static 'shopping/images/product-fallback.svg' %}">
+    <span class="hero-price-note"><span>✦</span> Good food, good choices</span>
+  </div>
+</section>
+
+<section class="store-section" aria-labelledby="catalog-title">
+  <div class="store-section-heading">
+    <div><span class="store-kicker">THE SMARTCART MARKET</span><h2 id="catalog-title">{% if search_query %}Search results{% else %}Shop the essentials{% endif %}</h2><p>{% if search_query %}{{ product_count }} product{{ product_count|pluralize }} for “{{ search_query }}”{% else %}Thoughtful picks for your kitchen, home and everyday routine.{% endif %}</p></div>
+    <a class="store-cart-cta" href="{% url 'shopping:cart' %}"><span class="store-cart-icon"><svg class="icon"><use href="#icon-cart"></use></svg><i>{{ cart_count }}</i></span><span><strong>Your cart</strong><small>{{ cart_count }} item{{ cart_count|pluralize }}</small></span><svg class="icon store-chevron"><use href="#icon-arrow"></use></svg></a>
+  </div>
+  <nav class="store-categories" aria-label="Product categories">
+    <a class="category-chip {% if not category_filter %}is-selected{% endif %}" href="{% url 'shopping:store' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}"><span>✦</span> All products</a>
+    {% for category in categories %}<a class="category-chip {% if category_filter == category.slug %}is-selected{% endif %}" href="{% url 'shopping:store' %}?category={{ category.slug }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}"><span>{{ category.icon }}</span>{{ category.name }}</a>{% endfor %}
+  </nav>
+
+  {% if products %}
+  <div class="product-grid">
+    {% for product in products %}
+    <article class="product-card">
+      <div class="product-photo-wrap">
+        <img class="product-photo" src="{{ product.image }}" alt="{{ product.name }}" loading="lazy" data-fallback="{% static 'shopping/images/product-fallback.svg' %}">
+        <span class="product-category-label">{{ product.category.name }}</span>
+        {% if not product.available %}<span class="product-stock product-stock-out">Currently unavailable</span>{% else %}<span class="product-stock"><i></i> In stock</span>{% endif %}
+      </div>
+      <div class="product-card-body">
+        <div class="product-title-line"><h3>{{ product.name }}</h3><span class="product-unit">{{ product.unit }}</span></div>
+        <div class="product-card-footer">
+          <div class="product-price"><strong>{{ product.price|money }}</strong><span> / {{ product.unit }}</span></div>
+          {% if product.available %}
+          <form method="post" action="{% url 'shopping:cart_add' product.pk %}" class="product-add-form">
+            {% csrf_token %}<input type="hidden" name="quantity" value="1"><input type="hidden" name="return_to" value="store">
+            <button type="submit" class="product-add-button" aria-label="Add {{ product.name }} to cart"><svg class="icon"><use href="#icon-plus"></use></svg><span>Add</span></button>
+          </form>
+          {% else %}<button class="product-add-button is-disabled" type="button" disabled aria-label="{{ product.name }} is unavailable">Unavailable</button>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="store-empty"><span class="store-empty-icon"><svg class="icon"><use href="#icon-search"></use></svg></span><h3>No products found</h3><p>Try a different search or browse all of our fresh picks.</p><a class="button button-primary" href="{% url 'shopping:store' %}">Browse all products</a></div>
+  {% endif %}
+</section>
+{% endblock %}

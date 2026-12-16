@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load shopping_format %}
+{% block title %}Insights — SmartCart AI{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow-with-dot"><span></span> YOUR SHOPPING, DECODED</div><h1>Insights</h1><p>A clearer picture of your spending and shopping habits.</p></div><span class="button button-secondary"><svg class="icon"><use href="#icon-chart"></use></svg> Updated just now</span></div>
+<div class="insights-summary">
+  <div class="insight-summary-card"><span class="insight-icon green-insight"><svg class="icon"><use href="#icon-wallet"></use></svg></span><span>PLANNED SPEND</span><strong>{{ total|money }}</strong><small>{{ remaining_budget|money }} {% if remaining_budget < 0 %}over{% else %}under{% endif %} your budget</small></div>
+  <div class="insight-summary-card"><span class="insight-icon blue-insight"><svg class="icon"><use href="#icon-cart"></use></svg></span><span>ALREADY SPENT</span><strong>{{ spent|money }}</strong><small>{{ purchased_count }} items picked up</small></div>
+  <div class="insight-summary-card"><span class="insight-icon orange-insight"><svg class="icon"><use href="#icon-leaf"></use></svg></span><span>SHOPPING PROGRESS</span><strong>{{ completion }}%</strong><small>{{ pending_count }} items still to go</small></div>
+</div>
+<div class="insights-grid">
+  <section class="card insight-chart-card">
+    <div class="card-header"><div><h2>Estimated spend by category</h2><p>How your planned spend is distributed.</p></div><span class="chart-period"><span></span> This list <span class="period-chevron">⌄</span></span></div>
+    {% if category_data %}
+    <div class="large-chart budget-chart-large" role="img" aria-label="Estimated spend by category">
+      {% for entry in category_data %}<div class="large-bar-column"><div class="large-bar-track"><span style="height:{{ entry.bar_percent }}%;background:{{ entry.category.color }}"></span></div><strong>{{ entry.amount|money }}</strong><small>{{ entry.category.icon }} {{ entry.category.name }}</small></div>{% endfor %}
+    </div>
+    <div class="insights-category-list">{% for entry in category_data %}<div><span class="insight-cat-dot" style="background:{{ entry.category.color }}"></span>{{ entry.category.name }}<strong>{{ entry.amount|money }}</strong><small>{{ entry.percentage }}%</small></div>{% endfor %}</div>
+    {% else %}<div class="empty-state chart-empty-large"><div class="empty-icon"><svg class="icon"><use href="#icon-chart"></use></svg></div><strong>No spending data yet</strong><p>Add items to your shopping list to see your category breakdown.</p></div>{% endif %}
+  </section>
+  <div class="insight-side-column">
+    <section class="card purchase-chart-card"><div class="card-header"><div><h2>List completion</h2><p>Purchased vs. still to buy.</p></div></div><div class="purchase-chart-wrap"><div class="purchase-pie" role="img" aria-label="{{ purchased_count }} purchased and {{ pending_count }} to buy"><div class="purchase-pie-donut" style="--completion:{{ completion }}%"><div class="pie-center"><strong>{{ completion }}%</strong><span>done</span></div></div></div><div class="pie-legend"><div><i class="purchased-legend"></i><span>Purchased</span><strong>{{ purchased_count }}</strong></div><div><i class="pending-legend"></i><span>To buy</span><strong>{{ pending_count }}</strong></div></div></div></section>
+    <section class="card budget-insight-card"><div class="budget-insight-title"><span><svg class="icon"><use href="#icon-target"></use></svg></span><strong>Budget check-in</strong></div><div class="budget-numbers"><strong>{{ total|money }}</strong><span>planned of {{ budget.amount|money }}</span></div><div class="budget-track"><span class="{% if total > budget.amount %}track-over{% endif %}" style="width:{{ planned_percent }}%"></span></div><p>{% if remaining_budget < 0 %}You’re <strong>{{ remaining_budget|money }} over budget.</strong> Consider editing or removing a few items.{% else %}You’re <strong>{{ remaining_budget|money }} under budget.</strong> Nice work keeping your plan balanced.{% endif %}</p><button class="text-button" type="button" data-open-budget>Adjust your budget <svg class="icon"><use href="#icon-arrow"></use></svg></button></section>
+  </div>
+</div>
+<section class="insight-footnote"><svg class="icon"><use href="#icon-sparkles"></use></svg><span>SmartCart estimates use the prices and quantities you add. Update an item anytime to keep your insights useful.</span></section>
+{% endblock %}

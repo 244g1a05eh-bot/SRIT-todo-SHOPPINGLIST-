@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static shopping_format %}
+{% block title %}Your cart — SmartCart AI{% endblock %}
+{% block content %}
+<div class="page-heading cart-page-heading">
+  <div><div class="eyebrow-with-dot"><span></span> YOUR PICKS, ALL TOGETHER</div><h1>Your shopping cart</h1><p>Review quantities and send the things you need to your shopping list.</p></div>
+  <a class="button button-secondary" href="{% url 'shopping:store' %}"><svg class="icon"><use href="#icon-basket"></use></svg> Continue shopping</a>
+</div>
+{% if cart_items %}
+<div class="cart-layout">
+  <section class="card cart-items-card" aria-labelledby="cart-items-title">
+    <div class="cart-card-heading"><div><h2 id="cart-items-title">Cart items <span>{{ cart_items|length }}</span></h2><p>{{ cart_quantity }} item{{ cart_quantity|pluralize }} selected</p></div><a href="{% url 'shopping:store' %}">Add more <svg class="icon"><use href="#icon-arrow"></use></svg></a></div>
+    <div class="cart-items">
+      {% for item in cart_items %}
+      <article class="cart-line">
+        <img class="cart-line-photo" src="{{ item.product.image }}" alt="{{ item.product.name }}" loading="lazy" data-fallback="{% static 'shopping/images/product-fallback.svg' %}">
+        <div class="cart-line-info"><span class="cart-line-category">{{ item.product.category.name }}</span><h3>{{ item.product.name }}</h3><span class="cart-line-unit">{{ item.product.unit }} · {{ item.product.price|money }} each</span>
+          <div class="cart-line-actions">
+            <div class="quantity-control" aria-label="Quantity controls for {{ item.product.name }}">
+              <form method="post" action="{% url 'shopping:cart_item_adjust' item.pk %}">{% csrf_token %}<button type="submit" name="change" value="-1" aria-label="Decrease {{ item.product.name }} quantity" {% if item.quantity == 1 %}disabled{% endif %}><span aria-hidden="true">−</span></button></form>
+              <output aria-label="Quantity">{{ item.quantity }}</output>
+              <form method="post" action="{% url 'shopping:cart_item_adjust' item.pk %}">{% csrf_token %}<button type="submit" name="change" value="1" aria-label="Increase {{ item.product.name }} quantity" {% if item.quantity >= 999 %}disabled{% endif %}><span aria-hidden="true">+</span></button></form>
+            </div>
+            <form method="post" action="{% url 'shopping:cart_item_remove' item.pk %}" data-confirm="Remove {{ item.product.name }} from your cart?">{% csrf_token %}<button class="cart-remove" type="submit">Remove</button></form>
+          </div>
+        </div>
+        <strong class="cart-line-total">{{ item.total_price|money }}</strong>
+        <form class="cart-transfer-form" method="post" action="{% url 'shopping:cart_item_to_list' item.pk %}">{% csrf_token %}<button class="button button-primary" type="submit"><svg class="icon"><use href="#icon-list"></use></svg> Add to Shopping List</button></form>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  <aside class="card cart-summary-card" aria-labelledby="cart-summary-title">
+    <span class="store-kicker">ORDER SUMMARY</span><h2 id="cart-summary-title">Your basket</h2>
+    <div class="cart-summary-row"><span>Products</span><strong>{{ cart_quantity }} item{{ cart_quantity|pluralize }}</strong></div>
+    <div class="cart-summary-row"><span>Subtotal</span><strong>{{ cart_subtotal|money }}</strong></div>
+    <div class="cart-summary-total"><span>Cart total</span><strong>{{ cart_subtotal|money }}</strong></div>
+    <p class="cart-summary-note"><svg class="icon"><use href="#icon-sparkles"></use></svg> Prices are estimates and are added to your shopping plan when you transfer an item.</p>
+    <a class="button button-primary cart-summary-button" href="{% url 'shopping:shopping_list' %}"><svg class="icon"><use href="#icon-list"></use></svg> Review shopping list</a>
+  </aside>
+</div>
+{% else %}
+<section class="card cart-empty-state">
+  <div class="cart-empty-art"><img src="{% static 'shopping/images/product-fallback.svg' %}" alt=""></div>
+  <span class="store-kicker">A LITTLE ROOM FOR SOMETHING GOOD</span>
+  <h2>Your cart is waiting for a few favourites.</h2>
+  <p>Browse fresh produce and everyday essentials, then add the things you need to your shopping list.</p>
+  <a class="button button-primary" href="{% url 'shopping:store' %}"><svg class="icon"><use href="#icon-basket"></use></svg> Explore the store</a>
+</section>
+{% endif %}
+{% endblock %}

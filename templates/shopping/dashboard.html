@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static shopping_format %}
+{% block title %}SmartCart AI — Fresh shopping made simple{% endblock %}
+{% block content %}
+<header class="market-header">
+  <button class="icon-button market-menu-button" type="button" data-menu-open aria-label="Open shopping menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"></use></svg></button>
+  <a class="market-brand" href="{% url 'shopping:dashboard' %}">
+    <img src="{% static 'shopping/images/smartcart.svg' %}" alt="">
+    <span>smartcart<span>.ai</span></span>
+  </a>
+  <nav class="market-links" aria-label="Shopping navigation">
+    <a class="is-current" href="{% url 'shopping:dashboard' %}">Home</a>
+    <a href="{% url 'shopping:store' %}">Shop</a>
+    <a href="{% url 'shopping:shopping_list' %}">My list</a>
+    <a href="{% url 'shopping:insights' %}">Insights</a>
+  </nav>
+  <form class="market-search" method="get" action="{% url 'shopping:store' %}" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+    <label class="sr-only" for="market-search-input">Search products</label>
+    <input id="market-search-input" type="search" name="q" placeholder="Search fresh groceries..." maxlength="100">
+    <button type="submit">Search</button>
+  </form>
+  <div class="market-actions">
+    <a class="market-account" href="{% url 'shopping:insights' %}" aria-label="View insights for {{ request.user.get_short_name|default:request.user.username }}">
+      <span class="market-avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span>
+      <span>{{ request.user.get_short_name|default:request.user.username }}</span>
+    </a>
+    <a class="market-cart" href="{% url 'shopping:cart' %}" aria-label="Shopping cart, {{ cart_count }} items">
+      <svg class="icon" aria-hidden="true"><use href="#icon-cart"></use></svg>
+      <span>Cart</span><strong>{{ cart_count }}</strong>
+    </a>
+  </div>
+</header>
+
+<nav class="market-categories" aria-label="Shop categories">
+  <a href="{% url 'shopping:store' %}">All products</a>
+  {% for entry in dashboard_categories %}
+    <a href="{% url 'shopping:store' %}?category={{ entry.category.slug }}">{{ entry.category.icon }} {{ entry.category.name }}</a>
+  {% endfor %}
+</nav>
+
+<section class="fresh-hero">
+  <div class="fresh-hero-copy">
+    <span class="fresh-eyebrow"><i></i> FRESH PICKS, SMARTER SHOPPING</span>
+    <h1>Good food.<br><em>Good days.</em></h1>
+    <p>Find everyday favourites, plan your basket, and keep your shopping on budget — all in one place.</p>
+    <a class="fresh-primary-button" href="{% url 'shopping:store' %}">Shop now <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+    <div class="fresh-hero-note"><span>✓</span> Your list, cart and budget stay in sync</div>
+  </div>
+  <div class="fresh-hero-photo">
+    {% if hero_product %}
+      <img src="{{ hero_product.image }}" data-fallback="{% static 'shopping/images/product-fallback.svg' %}" alt="{{ hero_product.name }}" fetchpriority="high">
+      <span class="fresh-photo-caption">{{ hero_product.category.icon }} Fresh finds for your everyday</span>
+    {% else %}
+      <img src="{% static 'shopping/images/product-fallback.svg' %}" alt="Fresh grocery basket">
+    {% endif %}
+    <div class="fresh-photo-badge"><span>✦</span><strong>Shop fresh</strong><small>Plan smarter, every day</small></div>
+  </div>
+</section>
+
+<section class="market-section" aria-labelledby="shop-categories-heading">
+  <div class="market-section-heading">
+    <div><span class="market-kicker">A LITTLE OF EVERYTHING</span><h2 id="shop-categories-heading">Shop by category</h2><p>All the good things, easy to find.</p></div>
+    <a class="market-view-all" href="{% url 'shopping:store' %}">Browse all <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  </div>
+  <div class="market-category-grid">
+    {% for entry in dashboard_categories %}
+      <a class="market-category-card" href="{% url 'shopping:store' %}?category={{ entry.category.slug }}">
+        <span class="market-category-image"><img src="{{ entry.product.image }}" data-fallback="{% static 'shopping/images/product-fallback.svg' %}" alt="" loading="lazy"></span>
+        <span class="market-category-icon">{{ entry.category.icon }}</span>
+        <strong>{{ entry.category.name }}</strong>
+        <small>Explore picks <span aria-hidden="true">→</span></small>
+      </a>
+    {% empty %}
+      <div class="market-empty">Your store categories will appear here once products are available.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="market-section" aria-labelledby="daily-deals-heading">
+  <div class="market-section-heading">
+    <div><span class="market-kicker">GOOD THINGS FOR TODAY</span><h2 id="daily-deals-heading">Daily deals</h2><p>Everyday favourites picked from your store.</p></div>
+    <a class="market-view-all" href="{% url 'shopping:store' %}">See all products <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  </div>
+  <div class="market-product-grid">
+    {% for product in daily_deals %}
+      <article class="market-product-card">
+        <a class="market-product-photo" href="{% url 'shopping:store' %}?q={{ product.name|urlencode }}" aria-label="View {{ product.name }}">
+          <img src="{{ product.image }}" data-fallback="{% static 'shopping/images/product-fallback.svg' %}" alt="{{ product.name }}" loading="lazy">
+          <span>{{ product.category.name }}</span>
+        </a>
+        <div class="market-product-body">
+          <h3>{{ product.name }}</h3><p>{{ product.unit }}</p>
+          <div class="market-product-footer">
+            <strong>{{ product.price|money }}</strong>
+            <form method="post" action="{% url 'shopping:cart_add' product.pk %}">
+              {% csrf_token %}<input type="hidden" name="quantity" value="1"><input type="hidden" name="return_to" value="dashboard">
+              <button type="submit" class="market-add-button" aria-label="Add {{ product.name }} to cart"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Add</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="market-empty">There are no available products to show yet. Visit the store to explore the catalog.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="market-section" aria-labelledby="recommended-heading">
+  <div class="market-section-heading">
+    <div><span class="market-kicker">GOOD PICKS FOR YOUR NEXT SHOP</span><h2 id="recommended-heading">Recommended for you</h2><p>Discover more from the SmartCart store.</p></div>
+    <a class="market-view-all" href="{% url 'shopping:store' %}">Explore store <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  </div>
+  <div class="market-product-grid">
+    {% for product in recommended_products %}
+      <article class="market-product-card">
+        <a class="market-product-photo" href="{% url 'shopping:store' %}?q={{ product.name|urlencode }}" aria-label="View {{ product.name }}">
+          <img src="{{ product.image }}" data-fallback="{% static 'shopping/images/product-fallback.svg' %}" alt="{{ product.name }}" loading="lazy">
+          <span>{{ product.category.name }}</span>
+        </a>
+        <div class="market-product-body">
+          <h3>{{ product.name }}</h3><p>{{ product.unit }}</p>
+          <div class="market-product-footer">
+            <strong>{{ product.price|money }}</strong>
+            <form method="post" action="{% url 'shopping:cart_add' product.pk %}">
+              {% csrf_token %}<input type="hidden" name="quantity" value="1"><input type="hidden" name="return_to" value="dashboard">
+              <button type="submit" class="market-add-button" aria-label="Add {{ product.name }} to cart"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Add</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="market-empty">More recommendations will appear as the catalog grows.</div>
+    {% endfor %}
+  </div>
+</section>
+
+{% endblock %}
